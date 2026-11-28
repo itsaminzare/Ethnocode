@@ -466,7 +466,7 @@ footer{background:var(--ink);color:#dccdf0;padding-block:56px max(40px,env(safe-
   }
 })();
 (function(){
-  // Hero video: plays hero-1 to hero-4 (placed next to this page) in a loop.
+  // Hero video: plays hero-1 to hero-5 (6-second shots) (placed next to this page) in a loop.
   // Each clip starts just before the previous one ends and fades in on top of it, so there is never a gap.
   // Sizes: -m (1080x1920 portrait) on phones, -hd (1440p) on large or high-density screens, plain (1080p) otherwise.
   // A missing size falls back to the plain file; a missing clip is skipped.
@@ -476,7 +476,7 @@ footer{background:var(--ink);color:#dccdf0;padding-block:56px max(40px,env(safe-
   var dpr=window.devicePixelRatio||1;
   var big=!small&&!saveData&&Math.max(window.innerWidth,(screen&&screen.width)||0)*dpr>=2200;
   var sizes=small?['-m','']:big?['-hd','']:[''];
-  var clips=['hero-1','hero-2','hero-3','hero-4'];
+  var clips=['hero-1','hero-2','hero-3','hero-4','hero-5'];
   var vids=[document.getElementById('vA'),document.getElementById('vB')];
   var ctrl=document.getElementById('vidCtrl');
   var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
