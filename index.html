@@ -105,21 +105,6 @@ img,video{max-width:100%;display:block}
 /* Fine film grain over the footage, for a documentary texture */
 .hero::before{content:"";position:absolute;inset:-50%;z-index:2;pointer-events:none;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1.2s steps(6) infinite}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,1%)}100%{transform:translate(0,0)}}
-/* Field-note caption for the clip on screen, with one progress segment per clip */
-.reel{display:flex;align-items:center;gap:18px;margin:0 0 clamp(18px,2.4vw,30px);font:600 13px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#f3ebff;text-shadow:0 1px 10px rgba(20,6,36,.55)}
-.reel-cap{display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap}
-.reel-cap::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--heritage);box-shadow:0 0 0 4px rgba(48,214,255,.18)}
-.reel-n{font-variant-numeric:tabular-nums;color:#fff}
-.reel-t{transition:opacity .5s var(--ease)}
-.reel-t.swap{opacity:0}
-.reel-segs{display:flex;gap:6px;flex:none}
-.reel-segs i{display:block;width:clamp(18px,2.6vw,34px);height:2px;border-radius:2px;background:rgba(255,255,255,.34);box-shadow:0 1px 6px rgba(20,6,36,.35);overflow:hidden;position:relative}
-.reel-segs i::after{content:"";position:absolute;inset:0;background:#fff;transform:scaleX(0);transform-origin:left}
-.reel-segs i.done::after{transform:scaleX(1)}
-.reel-segs i.on::after{animation:seg var(--seg,6s) linear forwards}
-.hero.is-paused .reel-segs i.on::after{animation-play-state:paused}
-@keyframes seg{to{transform:scaleX(1)}}
-@media (max-width:560px){.reel{gap:12px;font-size:11.5px}.reel-segs i{width:14px}}
 .hero-in{position:relative;z-index:3;width:100%;padding-bottom:max(56px,env(safe-area-inset-bottom,0px))}
 .hero h1{margin:0;font:850 clamp(48px,12.6vw,204px)/.88 var(--sans);font-stretch:118%;letter-spacing:-.05em;margin-left:-.04em}
 @media (max-width:560px){.hero h1{font-size:clamp(44px,15vw,80px);font-stretch:100%}.hero-actions{width:100%}.hero-actions .btn{flex:1 1 140px}.vid-ctrl{margin-top:4px}.menu ol a{padding-block:4px}}
@@ -253,7 +238,7 @@ footer{background:var(--ink);color:#dccdf0;padding-block:56px max(40px,env(safe-
 .foot-legal{margin-top:48px;padding-top:20px;border-top:1px solid #523477;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;color:#bba5d8}
 @media (max-width:760px){.foot{grid-template-columns:minmax(0,1fr)}}
 
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero video{transition:none}.hero::before{animation:none}.reel-segs i.on::after{animation:none;transform:scaleX(1)}.menu,.bar,.menu ol li,.menu .menu-foot,.menu-btn .lines i{transition:none!important}html.vt-fallback body{animation:none}::view-transition-old(root),::view-transition-new(root){animation:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero video{transition:none}.hero::before{animation:none}.menu,.bar,.menu ol li,.menu .menu-foot,.menu-btn .lines i{transition:none!important}html.vt-fallback body{animation:none}::view-transition-old(root),::view-transition-new(root){animation:none}}
 </style>
 <script>if(!('onpageswap' in window))document.documentElement.classList.add('vt-fallback')</script>
 </head>
@@ -289,7 +274,6 @@ footer{background:var(--ink);color:#dccdf0;padding-block:56px max(40px,env(safe-
     <video id="vA" muted playsinline preload="auto" aria-hidden="true"></video>
     <video id="vB" muted playsinline preload="auto" aria-hidden="true"></video>
     <div class="wrap hero-in">
-      <div class="reel" aria-hidden="true"><span class="reel-cap"><span class="reel-n" id="reelN">01</span><span class="reel-t" id="reelT">Market day</span></span><span class="reel-segs" id="reelSegs"></span></div>
       <h1>EthnoCode</h1>
       <p class="by">By UCL Anthropologists</p>
       <div class="hero-row">
@@ -496,22 +480,6 @@ footer{background:var(--ink);color:#dccdf0;padding-block:56px max(40px,env(safe-
   var big=!small&&!saveData&&Math.max(window.innerWidth,(screen&&screen.width)||0)*dpr>=2200;
   var sizes=small?['-m','']:big?['-hd','']:[''];
   var clips=['hero-1','hero-2','hero-3','hero-4','hero-5','hero-6'];
-  var captions=['Market day','At the loom','Conversation at a stall','Hauling the nets','Trading','Herding in the highlands'];
-  var heroEl=document.querySelector('.hero');
-  var reelN=document.getElementById('reelN'),reelT=document.getElementById('reelT'),reelSegs=document.getElementById('reelSegs');
-  reelSegs.innerHTML=clips.map(function(){return '<i></i>'}).join('');
-  var segs=reelSegs.children;
-  // Show the caption and progress for clip k
-  function showClip(k,dur){
-    for(var i=0;i<segs.length;i++){segs[i].className=i<k?'done':''}
-    var seg=segs[k];if(!seg)return;
-    reelSegs.style.setProperty('--seg',(dur||6)+'s');
-    void seg.offsetWidth;seg.className='on';
-    var n=('0'+(k+1)).slice(-2);
-    if(reelN.textContent===n)return;
-    reelT.classList.add('swap');
-    setTimeout(function(){reelN.textContent=n;reelT.textContent=captions[k]||'';reelT.classList.remove('swap')},250);
-  }
   var vids=[document.getElementById('vA'),document.getElementById('vB')];
   var ctrl=document.getElementById('vidCtrl');
   var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -531,7 +499,6 @@ footer{background:var(--ink);color:#dccdf0;padding-block:56px max(40px,env(safe-
   function first(v){
     started=true;front=vids.indexOf(v);
     v.classList.add('top','on');play(v);
-    showClip(+v.dataset.k,v.duration?v.duration-FADE:6-FADE);
   }
   // Fade the waiting clip in over the current one.
   function bringIn(v){
@@ -544,7 +511,6 @@ footer{background:var(--ink);color:#dccdf0;padding-block:56px max(40px,env(safe-
     void v.offsetWidth;          // apply the start state now, so the fade runs (rAF would stall in a background tab)
     v.classList.add('on');
     front=vids.indexOf(v);
-    showClip(+v.dataset.k,v.duration?v.duration-FADE:6-FADE);
     setTimeout(function(){
       v.classList.add('on');      // safety: the new clip must be visible before the old one is hidden
       old.classList.remove('on');old.pause();switching=false;
@@ -585,7 +551,7 @@ footer{background:var(--ink);color:#dccdf0;padding-block:56px max(40px,env(safe-
   vids[1].addEventListener('canplay',function(){if(!started&&!ok[0])first(vids[1])});
   load(vids[0],0);load(vids[1],1);
   function setPaused(p){
-    paused=p;heroEl.classList.toggle('is-paused',p);
+    paused=p;
     if(p)vids.forEach(function(v){v.pause()});else play(vids[front]);
     ctrl.setAttribute('aria-pressed',String(p));
     ctrl.querySelector('span').textContent=p?'Play video':'Pause video';
