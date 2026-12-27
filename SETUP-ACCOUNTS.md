@@ -45,6 +45,18 @@ This makes the "confirm your email" and "reset your password" links open the wor
 
 A **Sign in** button now appears in the workspace's top bar.
 
+## 5. Two-step sign-in (a code by email)
+
+Do these in order. The last step switches it on.
+
+1. **Authentication** → **Emails** → **SMTP Settings**: turn on custom SMTP. For Brevo: host
+   `smtp-relay.brevo.com`, port `587`, and the login and SMTP key from Brevo's **SMTP & API** page.
+2. **Authentication** → **Emails** → **Templates**: paste `supabase/email-code.html` into both
+   **Confirm signup** and **Magic Link**. Subject: `Your EthnoCode code`.
+3. **Authentication** → **Sign In / Providers** → **Email**: code length 6, expiry 600 seconds,
+   minimum password length 10.
+4. **SQL Editor**: run `supabase/schema.sql` if you haven't, then `supabase/email-codes.sql`.
+
 ## How it behaves
 
 - **Without an account:** nothing changes. Notes are saved in the browser.

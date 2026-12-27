@@ -2,7 +2,8 @@
 // Vercel serverless function: forwards requests from the workspace to the Claude API.
 // The API key stays on the server (Vercel environment variable ANTHROPIC_API_KEY).
 
-const ALLOWED_MODELS = new Set(["claude-sonnet-4-6"]);
+// The cheapest current Claude model. The server picks it, so nobody can ask for a dearer one.
+const MODEL = "claude-haiku-5-5";
 const MAX_TOKENS_CAP = 4000;
 const MAX_INPUT_CHARS = 120000;
 
@@ -14,7 +15,7 @@ const JOBS = new Set([
 ]);
 const HOUR = 3600e3;
 const PER_VISITOR_HOUR = Number(process.env.VISITOR_HOURLY_LIMIT) || 30;
-const ALL_DAY = Number(process.env.DAILY_LIMIT) || 400;
+const ALL_DAY = Number(process.env.DAILY_LIMIT) || 100;
 // Kept in memory, so each running copy of this function counts separately: a brake, not a guarantee.
 // The firm ceiling is the monthly spend limit set in the Anthropic console.
 const hits = new Map();
@@ -56,10 +57,6 @@ export default async function handler(req, res) {
     try { body = JSON.parse(body) || {}; } catch { body = {}; }
   }
 
-  if (!ALLOWED_MODELS.has(body.model)) {
-    res.status(400).json({ error: "Model not allowed." });
-    return;
-  }
   const text = Array.isArray(body.messages) && body.messages.length === 1 && body.messages[0]?.role === "user" ? body.messages[0].content : null;
   if (typeof text !== "string" || !text.trim() || !JOBS.has(body.system)) {
     res.status(400).json({ error: "That request isn't one EthnoCode makes." });
@@ -78,7 +75,8 @@ export default async function handler(req, res) {
   }
 
   const payload = {
-    model: body.model,
+    model: MODEL,
+    thinking: { type: "disabled" }, // thinking is billed too, and these two jobs don't need it
     max_tokens: Math.min(Math.max(1, Number(body.max_tokens) || 1000), MAX_TOKENS_CAP),
     system: body.system,
     messages: [{ role: "user", content: text }],

@@ -3,7 +3,6 @@
 (function () {
   "use strict";
 
-  var MODEL = "claude-sonnet-4-6";
   var STORE_KEY = "ethnocode.workspace.v2";
   var COLORS = ["#ddbdff", "#b6f0ff", "#ffd9a8", "#c9f2d4", "#ffc9de", "#cfd6ff", "#ece6a6"];
 
@@ -138,7 +137,7 @@
     return fetch("/api/claude", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system: system, messages: [{ role: "user", content: user }] })
+      body: JSON.stringify({ max_tokens: maxTokens, system: system, messages: [{ role: "user", content: user }] })
     }).then(function (res) {
       return res.text().then(function (raw) {
         var data = null;
@@ -258,7 +257,7 @@
   /* ---------- rendering ---------- */
   var ICON_CHECK = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   var ICON_X = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
-  var ICON_SPARK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.6 4.3 4.4 1.7-4.4 1.7L8 13.5 6.4 9.2 2 7.5l4.4-1.7z" fill="currentColor"/></svg>';
+  var ICON_SPARK = "";
   var ICON_DL = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 
   function annotated(note) {
@@ -326,7 +325,7 @@
       meta += "<span><b>" + note.codes.length + "</b> codes</span>";
       meta += '<span class="' + (v.found === v.total ? "ok" : "bad") + '">' + v.found + " of " + v.total + " quotes verified in the text</span>";
     }
-    var genLabel = loading ? '<span class="spinner" aria-hidden="true"></span>Generating codes' : ICON_SPARK + (note.codes ? "Regenerate codes" : "Generate codes");
+    var genLabel = loading ? '<span class="spinner" aria-hidden="true"></span>Generating codes' : (note.codes ? "Regenerate codes" : "Generate codes");
     var head =
       '<div class="note-head"><div class="grow">' +
       '<label class="sr" for="title-input" hidden>Note title</label>' +
@@ -356,14 +355,14 @@
     } else if (!note.codes) {
       panel += '<div class="empty"><h3>No codes yet</h3><p>Claude will read this note and propose four to seven codes, each with a definition and quotes copied from your text. You can edit or delete any of them.</p>' +
         '<p>This sends the note to Anthropic, which makes Claude. Take out real names and anything that could identify people first. <a href="privacy.html">How notes are handled</a></p>' +
-        '<button type="button" class="btn btn-primary" data-action="generate">' + ICON_SPARK + "Generate codes</button></div>";
+        '<button type="button" class="btn btn-primary" data-action="generate">' + "Generate codes</button></div>";
     } else {
       panel += '<div class="codes">' + note.codes.map(function (c, i) {
         var qs = c.quotes.map(function (q, qi) {
           var ok = !!locateQuote(note.text, q);
           return '<li><button type="button" class="quote' + (ok ? "" : " missing") + '" data-action="jump" data-code="' + c.id + '" data-q="' + qi + '"' +
             (ok ? "" : ' title="This exact wording isn\'t in the note. Check it before citing."') + ">“" + esc(q) + "”</button>" +
-            (ok ? '<span class="badge ok">' + ICON_CHECK + "Verified</span>" : '<span class="badge bad">' + ICON_X + "Not in text</span>") +
+            (ok ? '<span class="badge ok">Verified</span>' : '<span class="badge bad">Not in text</span>') +
             '<button type="button" class="icon-btn" data-action="del-quote" data-code="' + c.id + '" data-q="' + qi + '" aria-label="Remove this quote">' + ICON_X + "</button></li>";
         }).join("");
         return '<article class="code" style="--c:' + COLORS[i % COLORS.length] + '">' +
@@ -390,7 +389,7 @@
       '<div class="note-actions">' +
       (cb ? '<div class="exports"><button type="button" class="btn btn-line" data-action="export" data-fmt="doc">' + ICON_DL + 'Word</button><button type="button" class="btn btn-line" data-action="export" data-fmt="csv">' + ICON_DL + 'CSV</button><button type="button" class="btn btn-line" data-action="export" data-fmt="md">' + ICON_DL + "Markdown</button></div>" : "") +
       '<button type="button" class="btn btn-primary" data-action="build"' + (ui.cbLoading || !totalCodes ? " disabled" : "") + ">" +
-      (ui.cbLoading ? '<span class="spinner" aria-hidden="true"></span>Building codebook' : ICON_SPARK + (cb ? "Rebuild codebook" : "Build codebook")) + "</button></div></div>";
+      (ui.cbLoading ? '<span class="spinner" aria-hidden="true"></span>Building codebook' : (cb ? "Rebuild codebook" : "Build codebook")) + "</button></div></div>";
 
     if (ui.cbError) html += '<div class="error" role="alert"><b>Couldn\'t build the codebook</b>' + esc(ui.cbError) + "</div>";
     if (cb && state.codebookStale && !ui.cbLoading) html += '<div class="notice"><span>Your codes have changed since this codebook was built.</span><button type="button" class="btn btn-dark" data-action="build">Rebuild codebook</button></div>';
@@ -401,7 +400,7 @@
       html += '<div class="empty"><h3>' + (totalCodes ? "Ready to build your codebook" : "Code a note first") + "</h3><p>" +
         (totalCodes ? "You have " + plural(totalCodes, "code", "codes") + " across " + plural(coded.length, "note", "notes") + ". Claude will group them into three to six themes." + (coded.length < 2 ? " Coding at least two notes gives better themes." : "")
           : "Open a field note and generate codes. The codebook groups codes from all your notes into shared themes.") + "</p>" +
-        (totalCodes ? '<button type="button" class="btn btn-primary" data-action="build">' + ICON_SPARK + "Build codebook</button>" : '<button type="button" class="btn btn-dark" data-action="view" data-view="notes">Go to notes</button>') + "</div>";
+        (totalCodes ? '<button type="button" class="btn btn-primary" data-action="build">' + "Build codebook</button>" : '<button type="button" class="btn btn-dark" data-action="view" data-view="notes">Go to notes</button>') + "</div>";
     } else {
       var themes = cb.themes.map(function (t) {
         var codes = t.refs.map(function (r) { var n = findNote(r.noteId); var c = findCode(n, r.codeId); return c ? { note: n, code: c } : null; }).filter(Boolean);
@@ -417,7 +416,7 @@
           var qs = y.code.quotes.map(function (q, qi) {
             var ok = !!locateQuote(y.note.text, q);
             return '<li><button type="button" class="quote' + (ok ? "" : " missing") + '" data-action="jump" data-note="' + y.note.id + '" data-code="' + y.code.id + '" data-q="' + qi + '">“' + esc(q) + "”</button>" +
-              (ok ? '<span class="badge ok">' + ICON_CHECK + "Verified</span>" : '<span class="badge bad">' + ICON_X + "Not in text</span>") + "</li>";
+              (ok ? '<span class="badge ok">Verified</span>' : '<span class="badge bad">Not in text</span>') + "</li>";
           }).join("");
           return '<div class="tcode"><div class="tcode-top"><b>' + esc(y.code.name) + '</b><button type="button" class="link-btn" data-action="open" data-id="' + y.note.id + '">' + esc(y.note.title) + "</button></div>" +
             (y.code.definition ? "<p>" + esc(y.code.definition) + "</p>" : "") + (qs ? '<ul class="quotes">' + qs + "</ul>" : "") + "</div>";
@@ -425,7 +424,7 @@
         return '<details class="theme"' + (ti === 0 ? " open" : "") + "><summary><div><h2>" + esc(x.t.name) + '<span class="chev" aria-hidden="true">›</span></h2>' +
           (x.t.definition ? '<p class="def">' + esc(x.t.definition) + "</p>" : "") + "</div>" +
           '<div class="nums"><b>' + x.codes.length + "</b> codes<br>" + plural(x.quotes, "quote", "quotes") + ", " + plural(x.notes, "note", "notes") + "</div>" +
-          '<div class="bar" aria-hidden="true"><i style="width:' + Math.round((x.quotes / max) * 100) + '%"></i></div></summary>' +
+          '</summary>' +
           '<div class="theme-body">' + body + "</div></details>";
       }).join("") + "</div>";
     }
@@ -440,10 +439,7 @@
     var scroll = window.scrollY;
     main.innerHTML = state.view === "codebook" ? renderCodebook() : renderNote();
     var key = state.view + ":" + (state.view === "notes" ? state.activeId : "");
-    var page = main.querySelector(".page");
-    if (key !== lastKey) { if (page) page.classList.add("enter"); lastKey = key; }
-    else if (!ui.animate) main.querySelectorAll(".code,.theme").forEach(function (el) { el.style.animation = "none"; });
-    ui.animate = false;
+    lastKey = key;
     window.scrollTo(0, scroll);
     document.title = (state.view === "codebook" ? "Codebook" : (activeNote() ? activeNote().title || "Untitled note" : "Workspace")) + " – EthnoCode";
   }
@@ -582,11 +578,11 @@
           return "<h3>" + esc(x.c.name) + ' <span style="font-weight:normal;color:#5b4a70">(' + esc(x.n.title) + ")</span></h3>" +
             (x.c.definition ? "<p>" + esc(x.c.definition) + "</p>" : "") +
             x.c.quotes.map(function (q) {
-              return '<p style="margin:4px 0 4px 18px;border-left:3px solid #993bff;padding-left:10px;font-style:italic">“' + esc(q) + "”" +
-                (locateQuote(x.n.text, q) ? "" : ' <span style="color:#a3352a;font-style:normal">[not found in note]</span>') + "</p>";
+              return '<p style="margin:4px 0 4px 18px;border-left:3px solid #993bff;padding-left:10px">“' + esc(q) + "”" +
+                (locateQuote(x.n.text, q) ? "" : ' <span style="color:#a3352a">[not found in note]</span>') + "</p>";
             }).join("");
         }).join("");
-        return '<h2 style="color:#361a54">' + (i + 1) + ". " + esc(t.name) + "</h2>" + (t.definition ? "<p><i>" + esc(t.definition) + "</i></p>" : "") + codes;
+        return '<h2 style="color:#361a54">' + (i + 1) + ". " + esc(t.name) + "</h2>" + (t.definition ? "<p>" + esc(t.definition) + "</p>" : "") + codes;
       }).join("");
       var html = '<html><head><meta charset="utf-8"><title>Codebook</title></head><body style="font-family:Calibri,Arial,sans-serif;color:#222">' +
         '<h1 style="color:#361a54">Codebook</h1><p style="color:#5b4a70">Exported from EthnoCode on ' + stamp + "</p>" + body + "</body></html>";
@@ -655,6 +651,16 @@
         account.client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
           auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
         });
+        // Checks a password without touching the signed-in session. It keeps nothing.
+        account.checker = function () {
+          return window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+            auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "ethnocode-password-check" }
+          });
+        };
+        // The database says whether it insists on an emailed code (supabase/email-codes.sql). It enforces that itself.
+        return account.client.rpc("email_code_required");
+      }).then(function (r) {
+        account.codes = r.error ? r.error.code !== "PGRST202" : r.data === true;
         account.enabled = true;
         renderAccount(); renderSidebar();
         account.client.auth.onAuthStateChange(function (event, session) {
@@ -668,6 +674,12 @@
   function handleAuth(event, session) {
     if (event === "PASSWORD_RECOVERY") { openAuth("reset"); }
     var user = session && session.user;
+    if (user && account.codes && !signedInWithCode(session)) {
+      // Signed in before codes were switched on, or with a password alone: the database won't open the account for this.
+      account.notice = "Please sign in again. We now email you a code to keep your account safer.";
+      account.client.auth.signOut({ scope: "local" });
+      return;
+    }
     if (!user && account.pendingUser) {
       // The saved session has ended: go back to this browser's own notes.
       account.pendingUser = null;
@@ -688,6 +700,33 @@
       renderAccount();
       if (user || event === "INITIAL_SESSION") showNotice();
     }
+  }
+
+  var CODE_METHODS = ["otp", "magiclink", "recovery", "email/signup", "email_change", "invite"];
+  function signedInWithCode(session) {
+    try {
+      var part = session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      return (JSON.parse(atob(part)).amr || []).some(function (m) { return CODE_METHODS.indexOf(m.method || m) >= 0; });
+    } catch (e) { return false; }
+  }
+  function checkPassword(email, password, wrong) {
+    var c = account.checker();
+    return c.auth.signInWithPassword({ email: email, password: password }).then(function (r) {
+      if (r.error) throw new Error(wrong && /invalid login credentials/i.test(r.error.message) ? wrong : r.error.message);
+      return c.auth.signOut({ scope: "local" }).then(function () {}, function () {});
+    });
+  }
+  function passwordProblem(pw, email) {
+    var who = String(email || "").split("@")[0].toLowerCase(), p = pw.toLowerCase();
+    if (pw.length < 10) return "Use at least 10 characters for your password.";
+    if (who.length >= 4 && p.indexOf(who) >= 0) return "Your password shouldn’t contain your email address.";
+    if (/^(.)\1+$/.test(pw) || ["password12", "1234567890", "qwertyuiop", "ethnocode"].some(function (w) { return p.indexOf(w) === 0; })) return "That password is too easy to guess.";
+    return null;
+  }
+  function sendCode(email, signup) {
+    var auth = account.client.auth;
+    return (signup ? auth.resend({ type: "signup", email: email }) : auth.signInWithOtp({ email: email, options: { shouldCreateUser: false } }))
+      .then(function (r) { if (r.error) throw r.error; });
   }
 
   function isUntouchedSample(n) {
@@ -782,7 +821,7 @@
     });
   });
 
-  function signOut() {
+  function signOut(everywhere) {
     if (!account.client) return;
     var key = storeKey();
     clearTimeout(account.timer);
@@ -795,7 +834,7 @@
         if (saved && key !== STORE_KEY) { try { localStorage.removeItem(key); } catch (e) {} }
         toast(saved ? "Signed out" : "Signed out. Your latest changes couldn't be uploaded, so they're kept in this browser.");
       };
-      return account.client.auth.signOut().then(finish, finish);
+      return account.client.auth.signOut({ scope: everywhere ? "global" : "local" }).then(finish, finish);
     });
   }
 
@@ -835,14 +874,14 @@
     var close = '<button type="button" class="auth-x" data-action="auth-close" aria-label="Close">' + ICON_X + "</button>";
     var busy = account.busy ? " disabled" : "";
     var u = account.user || {};
-    var back = '<button type="button" class="auth-back" data-action="auth-mode" data-mode="account"><span aria-hidden="true">←</span> Account</button>';
+    var back = '<button type="button" class="auth-back" data-action="auth-mode" data-mode="account">Back to account</button>';
     var spin = account.busy ? '<span class="spinner" aria-hidden="true"></span>' : "";
     if (m === "account") {
       var name = displayName(u);
       html = close + '<h2 id="auth-title">Your account</h2>' +
         '<p class="auth-lead">Your notes and codebook are saved to your account and sync across your devices.</p>' + authMessage() +
         '<ul class="acct-rows">' +
-          '<li><div class="acct-row-text"><span class="acct-k">Name</span><span class="acct-v">' + (name ? esc(name) : '<i>Not added</i>') + "</span></div>" +
+          '<li><div class="acct-row-text"><span class="acct-k">Name</span><span class="acct-v">' + (name ? esc(name) : '<span class="acct-none">Not added</span>') + "</span></div>" +
             '<button type="button" class="btn btn-line btn-sm" data-action="auth-mode" data-mode="acct-name">' + (name ? "Edit" : "Add") + "</button></li>" +
           '<li><div class="acct-row-text"><span class="acct-k">Email</span><span class="acct-v">' + esc(u.email || "") + "</span>" +
             (u.new_email ? '<span class="acct-pending">Waiting for you to confirm ' + esc(u.new_email) + "</span>" : "") + "</div>" +
@@ -851,7 +890,7 @@
             '<button type="button" class="btn btn-line btn-sm" data-action="auth-mode" data-mode="acct-password">Change</button></li>' +
         "</ul>" +
         '<div class="auth-actions"><button type="button" class="btn btn-line" data-action="auth-close">Close</button><button type="button" class="btn btn-dark" data-action="sign-out">Sign out</button></div>' +
-        '<p class="auth-fine"><button type="button" class="link-btn" data-action="auth-mode" data-mode="acct-delete">Delete my account</button> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>';
+        '<p class="auth-fine"><button type="button" class="link-btn" data-action="auth-mode" data-mode="acct-delete">Delete my account</button> · <button type="button" class="link-btn" data-action="sign-out-all">Sign out on every device</button> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>';
     } else if (m === "acct-delete") {
       html = close + back + '<h2 id="auth-title">Delete your account</h2><p class="auth-lead">This permanently deletes your account and every note, code and codebook saved to it. It can’t be undone. Export your codebook first if you want to keep it.</p>' + authMessage() +
         '<form data-auth="delete"><label for="auth-current">Your password</label><input id="auth-current" name="current" type="password" autocomplete="current-password" required>' +
@@ -864,15 +903,21 @@
     } else if (m === "acct-email") {
       html = close + back + '<h2 id="auth-title">Change your email</h2><p class="auth-lead">You sign in with <b>' + esc(u.email || "") + "</b>. We’ll send a confirmation link to the new address, and the change happens once you click it.</p>" + authMessage() +
         '<form data-auth="email"><label for="auth-new-email">New email</label><input id="auth-new-email" name="newemail" type="email" autocomplete="email" required>' +
+        '<label for="auth-current">Your password</label><input id="auth-current" name="current" type="password" autocomplete="current-password" required>' +
         '<button type="submit" class="btn btn-primary auth-submit"' + busy + ">" + spin + "Send confirmation link</button></form>";
     } else if (m === "acct-password") {
       html = close + back + '<h2 id="auth-title">Change your password</h2>' + authMessage() +
         '<form data-auth="password"><label for="auth-current">Current password</label><input id="auth-current" name="current" type="password" autocomplete="current-password" required>' +
-        '<label for="auth-password">New password</label><input id="auth-password" name="password" type="password" autocomplete="new-password" minlength="8" required>' +
-        '<label for="auth-confirm">Repeat new password</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" required>' +
-        '<p class="auth-hint">At least 8 characters.</p>' +
+        '<label for="auth-password">New password</label><input id="auth-password" name="password" type="password" autocomplete="new-password" minlength="10" required>' +
+        '<label for="auth-confirm">Repeat new password</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="10" required>' +
+        '<p class="auth-hint">At least 10 characters.</p>' +
         '<button type="submit" class="btn btn-primary auth-submit"' + busy + ">" + spin + "Change password</button></form>" +
         '<p class="auth-switch">Forgot your current password? <button type="button" class="link-btn" data-action="acct-reset-link"' + busy + ">Email me a reset link</button></p>";
+    } else if (m === "code") {
+      html = close + '<h2 id="auth-title">Check your email</h2><p class="auth-lead">We’ve sent a code to <b>' + esc(account.step.email) + "</b>. It works for 10 minutes.</p>" + authMessage() +
+        '<form data-auth="code"><label for="auth-code">Code</label><input id="auth-code" class="code-in" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required>' +
+        '<button type="submit" class="btn btn-primary auth-submit"' + busy + ">" + spin + (account.step.signup ? "Create account" : "Sign in") + "</button></form>" +
+        '<p class="auth-switch"><button type="button" class="link-btn" data-action="resend-code"' + busy + '>Send a new code</button> · <button type="button" class="link-btn" data-action="auth-mode" data-mode="signin">Start again</button></p>';
     } else if (m === "forgot") {
       html = close + '<h2 id="auth-title">Reset your password</h2><p class="auth-lead">Enter your email and we’ll send you a link to choose a new password.</p>' + authMessage() +
         '<form data-auth="forgot"><label for="auth-email">Email</label><input id="auth-email" name="email" type="email" autocomplete="email" required>' +
@@ -880,8 +925,8 @@
         '<p class="auth-switch"><button type="button" class="link-btn" data-action="auth-mode" data-mode="signin">Back to sign in</button></p>';
     } else if (m === "reset") {
       html = close + '<h2 id="auth-title">Choose a new password</h2>' + authMessage() +
-        '<form data-auth="reset"><label for="auth-password">New password</label><input id="auth-password" name="password" type="password" autocomplete="new-password" minlength="8" required>' +
-        '<p class="auth-hint">At least 8 characters.</p><button type="submit" class="btn btn-primary auth-submit"' + busy + ">Save new password</button></form>";
+        '<form data-auth="reset"><label for="auth-password">New password</label><input id="auth-password" name="password" type="password" autocomplete="new-password" minlength="10" required>' +
+        '<p class="auth-hint">At least 10 characters.</p><button type="submit" class="btn btn-primary auth-submit"' + busy + ">Save new password</button></form>";
     } else {
       var up = m === "signup";
       html = close + '<h2 id="auth-title">' + (up ? "Create your account" : "Sign in") + "</h2>" +
@@ -891,8 +936,8 @@
         '<form data-auth="' + m + '">' +
         (up ? '<label for="auth-name">Name <span class="auth-optional">(optional)</span></label><input id="auth-name" name="fullname" type="text" autocomplete="name" maxlength="80">' : "") +
         '<label for="auth-email">Email</label><input id="auth-email" name="email" type="email" autocomplete="email" required>' +
-        '<label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="' + (up ? "new-password" : "current-password") + '" minlength="' + (up ? 8 : 1) + '" required>' +
-        (up ? '<p class="auth-hint">At least 8 characters.</p>' : '<p class="auth-hint"><button type="button" class="link-btn" data-action="auth-mode" data-mode="forgot">Forgot your password?</button></p>') +
+        '<label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="' + (up ? "new-password" : "current-password") + '" minlength="' + (up ? 10 : 1) + '" required>' +
+        (up ? '<p class="auth-hint">At least 10 characters.</p>' : '<p class="auth-hint"><button type="button" class="link-btn" data-action="auth-mode" data-mode="forgot">Forgot your password?</button></p>') +
         '<button type="submit" class="btn btn-primary auth-submit"' + busy + ">" + (account.busy ? '<span class="spinner" aria-hidden="true"></span>' : "") + (up ? "Create account" : "Sign in") + "</button></form>" +
         (up ? '<p class="auth-fine">By creating an account you agree to the <a href="terms.html">terms</a>. The <a href="privacy.html">privacy notice</a> explains how your data is handled. Text is sent to Claude only when you choose to generate codes.</p>' : "");
     }
@@ -913,10 +958,12 @@
     if (/different from the old password|same.?password/i.test(msg)) return "Choose a new password that’s different from your current one.";
     if (/unable to validate email|invalid format|email address .* is invalid/i.test(msg)) return "That doesn’t look like a valid email address.";
     if (/reauthenticat/i.test(msg)) return "For your security, sign out and back in, then try again.";
+    if (/token has expired|otp/i.test(msg)) return "That code is wrong or has expired. Check the email, or ask for a new one.";
+    if (/only request this after/i.test(msg)) return "Wait a minute before asking for another code.";
     if (/invalid login credentials/i.test(msg)) return "That email and password don’t match an account.";
     if (/email not confirmed/i.test(msg)) return "Confirm your email first. Check your inbox for the link we sent.";
     if (/already registered|already exists/i.test(msg)) return "An account with this email already exists. Sign in instead.";
-    if (/password should be at least/i.test(msg)) return "Use a password with at least 8 characters.";
+    if (/password should be at least/i.test(msg)) return "Use a password with at least 10 characters.";
     if (/rate limit|too many/i.test(msg)) return "Too many attempts. Wait a minute and try again.";
     return msg;
   }
@@ -950,32 +997,39 @@
       if (newEmail.toLowerCase() === String(me.email || "").toLowerCase()) { done("That’s already your email address.", "bad"); return; }
     }
     if (kind === "password") {
-      if (password.length < 8) { done("Use a new password with at least 8 characters.", "bad"); return; }
       if (password !== form.confirm.value) { done("The two new passwords don’t match.", "bad"); return; }
       if (password === form.current.value) { done("Choose a new password that’s different from your current one.", "bad"); return; }
     }
 
+    if (kind === "password" || kind === "signup" || kind === "reset") {
+      var weak = passwordProblem(password, kind === "signup" ? email : me.email);
+      if (weak) { done(weak, "bad"); return; }
+    }
+    var current = form.current ? form.current.value : "", code = form.code ? form.code.value.replace(/\D/g, "") : "";
+
     account.busy = true; account.msg = null; renderAuth();
     var p;
-    if (kind === "signin") p = auth.signInWithPassword({ email: email, password: password }).then(function (r) { if (r.error) throw r.error; account.busy = false; });
+    if (kind === "signin" && account.codes) p = checkPassword(email, password).then(function () { return sendCode(email); }).then(function () {
+      account.step = { email: email, signup: false }; askForCode();
+    });
+    else if (kind === "code") p = auth.verifyOtp({ email: account.step.email, token: code, type: "email" }).then(function (r) { if (r.error) throw r.error; account.busy = false; });
+    else if (kind === "signin") p = auth.signInWithPassword({ email: email, password: password }).then(function (r) { if (r.error) throw r.error; account.busy = false; });
     else if (kind === "name") p = auth.updateUser({ data: { full_name: fullname } }).then(function (r) {
       if (r.error) throw r.error;
       toOverview(fullname ? "Name saved." : "Name removed. Your email is shown instead.", r.data && r.data.user);
     });
-    else if (kind === "email") p = auth.updateUser({ email: newEmail }, { emailRedirectTo: redirect }).then(function (r) {
+    else if (kind === "email") p = checkPassword(me.email, current, "Your password isn’t right.").then(function () { return auth.updateUser({ email: newEmail }, { emailRedirectTo: redirect }); }).then(function (r) {
       if (r.error) throw r.error;
       toOverview("Almost done. Click the link we sent to " + newEmail + " to confirm the change. If you also get an email at your current address, click that link too.", r.data && r.data.user);
     });
-    else if (kind === "password") p = auth.signInWithPassword({ email: me.email, password: form.current.value }).then(function (r) {
-      // Confirm it's really them before changing the password.
-      if (r.error) throw new Error(/invalid login credentials/i.test(r.error.message) ? "Your current password isn’t right." : r.error.message);
+    else if (kind === "password") p = checkPassword(me.email, current, "Your current password isn’t right.").then(function () {
       return auth.updateUser({ password: password });
     }).then(function (r) {
       if (r.error) throw r.error;
-      toOverview("Password changed. Use your new password next time you sign in.", r.data && r.data.user);
+      auth.signOut({ scope: "others" });
+      toOverview("Password changed. Your other devices have been signed out.", r.data && r.data.user);
     });
-    else if (kind === "delete") p = auth.signInWithPassword({ email: me.email, password: form.current.value }).then(function (r) {
-      if (r.error) throw new Error(/invalid login credentials/i.test(r.error.message) ? "Your password isn’t right." : r.error.message);
+    else if (kind === "delete") p = checkPassword(me.email, current, "Your password isn’t right.").then(function () {
       clearTimeout(account.timer); account.dirty = false;
       return account.client.from("workspaces").delete().eq("user_id", me.id);
     }).then(function (r) {
@@ -993,7 +1047,8 @@
     else if (kind === "signup") p = auth.signUp({ email: email, password: password, options: fullname ? { emailRedirectTo: redirect, data: { full_name: fullname } } : { emailRedirectTo: redirect } }).then(function (r) {
       if (r.error) throw r.error;
       if (r.data && r.data.user && Array.isArray(r.data.user.identities) && !r.data.user.identities.length) throw new Error("already registered");
-      if (!r.data.session) { account.mode = "signin"; done("Check your inbox at " + email + " and click the link to confirm your account. Then sign in here.", "ok"); }
+      if (!r.data.session && account.codes) { account.step = { email: email, signup: true }; askForCode(); }
+      else if (!r.data.session) { account.mode = "signin"; done("Check your inbox at " + email + " and click the link to confirm your account. Then sign in here.", "ok"); }
       else account.busy = false;
     });
     else if (kind === "forgot") p = auth.resetPasswordForEmail(email, { redirectTo: redirect }).then(function (r) {
@@ -1002,10 +1057,22 @@
     });
     else if (kind === "reset") p = auth.updateUser({ password: password }).then(function (r) {
       if (r.error) throw r.error;
-      account.busy = false; closeAuth(); toast("Password updated");
+      auth.signOut({ scope: "others" });
+      account.busy = false; closeAuth(); toast("Password updated. Your other devices have been signed out.");
     });
     p.catch(function (err) { done(friendlyAuthError(err, kind), "bad"); });
   });
+
+  function askForCode() {
+    account.busy = false; setAuthMode("code");
+    var i = $("#auth-code"); if (i) i.focus();
+  }
+  function resendCode() {
+    if (account.busy || !account.step) return;
+    account.busy = true; account.msg = null; renderAuth();
+    sendCode(account.step.email, account.step.signup).then(function () { account.msg = "We’ve sent a new code."; account.msgKind = "ok"; }, function (err) { account.msg = friendlyAuthError(err); account.msgKind = "bad"; })
+      .then(function () { account.busy = false; renderAuth(); });
+  }
 
   function sendResetLinkToMe() {
     if (account.busy || !account.client || !account.user) return;
@@ -1077,6 +1144,8 @@
     else if (a === "acct-reset-link") { sendResetLinkToMe(); }
     else if (a === "auth-close") { closeAuth(); }
     else if (a === "sign-out") { signOut(); }
+    else if (a === "sign-out-all") { signOut(true); }
+    else if (a === "resend-code") { resendCode(); }
   });
 
   document.addEventListener("input", function (e) {
