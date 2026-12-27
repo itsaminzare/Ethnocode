@@ -90,9 +90,8 @@ img,video{max-width:100%;display:block}
 /* Hero */
 .hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;color:#fff;background:#361a54 url(hero-1-poster.jpg) center/cover no-repeat;overflow:hidden}
 @media (max-width:760px){.hero{background-image:url(hero-1-poster-m.jpg)}}
-/* Each clip sits in its own frame. The next one slides across from the right; its picture moves the other way inside
-   the frame, so the edge travels over a steady shot. Only transforms move, which phones and laptops can do smoothly. */
-.clip{position:absolute;inset:0;overflow:hidden;visibility:hidden;z-index:0}
+/* The next clip fades in on top while the one underneath keeps playing at full strength, so nothing dims or freezes. */
+.clip{position:absolute;inset:0;overflow:hidden;visibility:hidden;z-index:0;will-change:opacity}
 .clip.on{visibility:visible}
 .clip.top{z-index:1}
 .clip video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
