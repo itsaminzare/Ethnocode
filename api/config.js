@@ -49,18 +49,8 @@ export default function handler(req, res) {
 
   res.setHeader("Cache-Control", "no-store");
 
-  // Safe facts for troubleshooting the Vercel settings. Never includes a key's value.
-  const keySource = ["SUPABASE_ANON_KEY", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"].find((n) => (env[n] || "").trim());
-  const looksLike = (v) => !v ? "empty" : /^sb_publishable_/.test(v) ? "publishable key" : /^sb_secret_/.test(v) ? "secret key (not sent)" : /^eyJ/.test(v) ? "JWT key" : /^https?:\/\//i.test(v) ? "a web address" : /\.supabase\.(co|in)/i.test(v) ? "a supabase address" : "something else: " + v.length + " characters starting with \"" + v.slice(0, 4) + "\"";
-  const about = {
-    readsKeyFrom: keySource || "none",
-    keyLooksLike: looksLike(supabaseAnonKey),
-    urlLooksLike: looksLike(supabaseUrl),
-    vercelProject: env.VERCEL_PROJECT_PRODUCTION_URL || "unknown",
-    vercelEnvironment: env.VERCEL_ENV || "unknown",
-    deployedCommit: (env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 7) || "unknown"
-  };
-  const send = (body) => res.status(200).json(body.accounts ? body : Object.assign(body, { about }));
+  // Problems are explained in the owner's Vercel logs. Visitors only learn that accounts are off.
+  const send = (body) => { console.error("Accounts are off:", body.problem); res.status(200).json({ accounts: false }); };
 
   if (!supabaseUrl && !supabaseAnonKey) {
     res.status(200).json({ accounts: false });

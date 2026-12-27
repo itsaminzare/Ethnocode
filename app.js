@@ -355,6 +355,7 @@
       panel += '<div class="codes">' + [0, 1, 2].map(function () { return '<div class="skel"><i style="width:40%"></i><i style="width:90%"></i><i style="width:75%"></i></div>'; }).join("") + "</div>";
     } else if (!note.codes) {
       panel += '<div class="empty"><h3>No codes yet</h3><p>Claude will read this note and propose four to seven codes, each with a definition and quotes copied from your text. You can edit or delete any of them.</p>' +
+        '<p>This sends the note to Anthropic, which makes Claude. Take out real names and anything that could identify people first. <a href="privacy.html">How notes are handled</a></p>' +
         '<button type="button" class="btn btn-primary" data-action="generate">' + ICON_SPARK + "Generate codes</button></div>";
     } else {
       panel += '<div class="codes">' + note.codes.map(function (c, i) {
@@ -505,6 +506,7 @@
     mammothLoading = new Promise(function (resolve, reject) {
       var s = document.createElement("script");
       s.src = "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js";
+      s.integrity = "sha384-nFoSjZIoH3CCp8W639jJyQkuPHinJ2NHe7on1xvlUA7SuGfJAfvMldrsoAVm6ECz"; s.crossOrigin = "anonymous";
       s.onload = function () { resolve(window.mammoth); };
       s.onerror = function () { mammothLoading = null; reject(new Error("Couldn't load the Word reader. Check your connection and try again.")); };
       document.head.appendChild(s);
@@ -543,7 +545,8 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
   }
-  function csvCell(v) { var s = String(v == null ? "" : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  // A cell starting with = + - or @ would run as a formula in Excel, so it gets a leading apostrophe
+  function csvCell(v) { var s = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 
   function exportCodebook(fmt) {
     var cb = state.codebook; if (!cb) return;
@@ -624,16 +627,19 @@
     return true;
   }
 
+  var LEGAL = '<span><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></span>';
   function sideFootText() {
-    if (account.user) return "<span>Saved to your account as <b>" + esc(account.user.email || "") + "</b>. Text is sent to Claude only when you generate codes.</span>";
-    if (account.enabled) return '<span>Notes are saved in this browser. <button type="button" class="link-btn" data-action="auth-open" data-mode="signup">Create a free account</button> to keep them across devices.</span>';
-    return "<span>Notes stay in this browser. Text is sent to Claude only when you generate codes.</span>";
+    if (account.user) return "<span>Saved to your account as <b>" + esc(account.user.email || "") + "</b>. Text is sent to Claude only when you generate codes.</span>" + LEGAL;
+    if (account.enabled) return '<span>Notes are saved in this browser. <button type="button" class="link-btn" data-action="auth-open" data-mode="signup">Create a free account</button> to keep them across devices.</span>' + LEGAL;
+    return "<span>Notes stay in this browser. Text is sent to Claude only when you generate codes.</span>" + LEGAL;
   }
 
-  function loadScript(src) {
+  var SUPABASE_SRI = "sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o";
+  function loadScript(src, sri) {
     return new Promise(function (resolve, reject) {
       var s = document.createElement("script");
       s.src = src; s.async = true;
+      if (sri) { s.integrity = sri; s.crossOrigin = "anonymous"; }
       s.onload = resolve;
       s.onerror = function () { reject(new Error("Couldn't load the sign-in library")); };
       document.head.appendChild(s);
@@ -645,7 +651,7 @@
     fetch("/api/config").then(function (r) { return r.ok ? r.json() : null; }).then(function (cfg) {
       if (cfg && cfg.problem && window.console) console.warn("EthnoCode accounts are off: " + cfg.problem);
       if (!cfg || !cfg.accounts) return;
-      return loadScript(SUPABASE_JS).then(function () {
+      return loadScript(SUPABASE_JS, SUPABASE_SRI).then(function () {
         account.client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
           auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
         });
@@ -753,10 +759,10 @@
   }
 
   function pushNow() {
-    if (!account.user || !account.client) return;
+    if (!account.user || !account.client) return Promise.resolve();
     var stamp = new Date().toISOString();
     var uidNow = account.user.id;
-    account.client.from("workspaces").upsert({ user_id: uidNow, data: state, updated_at: stamp }).then(function (res) {
+    return account.client.from("workspaces").upsert({ user_id: uidNow, data: state, updated_at: stamp }).then(function (res) {
       if (!account.user || account.user.id !== uidNow) return;
       if (res.error) { setStatus("error"); clearTimeout(account.timer); account.timer = setTimeout(pushNow, 5000); return; }
       account.dirty = false; account.syncedAt = stamp; setStatus("synced");
@@ -778,9 +784,19 @@
 
   function signOut() {
     if (!account.client) return;
-    var finish = function () { closeAuth(); onSignedOut(); toast("Signed out"); };
-    if (account.dirty) pushNow();
-    account.client.auth.signOut().then(finish, finish);
+    var key = storeKey();
+    clearTimeout(account.timer);
+    // Save first, then sign out, then take this browser's copy away so nothing is left on a shared computer.
+    // If saving failed the copy stays, so no work is lost.
+    (account.dirty ? pushNow() : Promise.resolve()).then(function () {
+      var saved = !account.dirty;
+      var finish = function () {
+        closeAuth(); onSignedOut();
+        if (saved && key !== STORE_KEY) { try { localStorage.removeItem(key); } catch (e) {} }
+        toast(saved ? "Signed out" : "Signed out. Your latest changes couldn't be uploaded, so they're kept in this browser.");
+      };
+      return account.client.auth.signOut().then(finish, finish);
+    });
   }
 
   function renderAccount() {
@@ -834,7 +850,12 @@
           '<li><div class="acct-row-text"><span class="acct-k">Password</span><span class="acct-v acct-dots" aria-label="Hidden">••••••••</span></div>' +
             '<button type="button" class="btn btn-line btn-sm" data-action="auth-mode" data-mode="acct-password">Change</button></li>' +
         "</ul>" +
-        '<div class="auth-actions"><button type="button" class="btn btn-line" data-action="auth-close">Close</button><button type="button" class="btn btn-dark" data-action="sign-out">Sign out</button></div>';
+        '<div class="auth-actions"><button type="button" class="btn btn-line" data-action="auth-close">Close</button><button type="button" class="btn btn-dark" data-action="sign-out">Sign out</button></div>' +
+        '<p class="auth-fine"><button type="button" class="link-btn" data-action="auth-mode" data-mode="acct-delete">Delete my account</button> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>';
+    } else if (m === "acct-delete") {
+      html = close + back + '<h2 id="auth-title">Delete your account</h2><p class="auth-lead">This permanently deletes your account and every note, code and codebook saved to it. It can’t be undone. Export your codebook first if you want to keep it.</p>' + authMessage() +
+        '<form data-auth="delete"><label for="auth-current">Your password</label><input id="auth-current" name="current" type="password" autocomplete="current-password" required>' +
+        '<button type="submit" class="btn btn-line btn-danger auth-submit"' + busy + ">" + spin + "Delete everything</button></form>";
     } else if (m === "acct-name") {
       html = close + back + '<h2 id="auth-title">Your name</h2><p class="auth-lead">Shown in the top bar instead of your email. Only you can see it.</p>' + authMessage() +
         '<form data-auth="name"><label for="auth-name">Name</label><input id="auth-name" name="fullname" type="text" autocomplete="name" maxlength="80" value="' + esc(displayName(u)) + '">' +
@@ -873,7 +894,7 @@
         '<label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="' + (up ? "new-password" : "current-password") + '" minlength="' + (up ? 8 : 1) + '" required>' +
         (up ? '<p class="auth-hint">At least 8 characters.</p>' : '<p class="auth-hint"><button type="button" class="link-btn" data-action="auth-mode" data-mode="forgot">Forgot your password?</button></p>') +
         '<button type="submit" class="btn btn-primary auth-submit"' + busy + ">" + (account.busy ? '<span class="spinner" aria-hidden="true"></span>' : "") + (up ? "Create account" : "Sign in") + "</button></form>" +
-        (up ? '<p class="auth-fine">Your notes are private to your account. Text is sent to Claude only when you choose to generate codes.</p>' : "");
+        (up ? '<p class="auth-fine">By creating an account you agree to the <a href="terms.html">terms</a>. The <a href="privacy.html">privacy notice</a> explains how your data is handled. Text is sent to Claude only when you choose to generate codes.</p>' : "");
     }
     // Keep what was typed when the dialog redraws (busy spinner, error message).
     var kept = {};
@@ -952,6 +973,22 @@
     }).then(function (r) {
       if (r.error) throw r.error;
       toOverview("Password changed. Use your new password next time you sign in.", r.data && r.data.user);
+    });
+    else if (kind === "delete") p = auth.signInWithPassword({ email: me.email, password: form.current.value }).then(function (r) {
+      if (r.error) throw new Error(/invalid login credentials/i.test(r.error.message) ? "Your password isn’t right." : r.error.message);
+      clearTimeout(account.timer); account.dirty = false;
+      return account.client.from("workspaces").delete().eq("user_id", me.id);
+    }).then(function (r) {
+      if (r.error) throw r.error;
+      return account.client.rpc("delete_own_account");
+    }).then(function (r) {
+      var key = storeKey(), gone = !r.error;
+      var finish = function () {
+        account.busy = false; closeAuth(); onSignedOut();
+        try { localStorage.removeItem(key); } catch (e) {}
+        toast(gone ? "Your account and notes are deleted." : "Your notes are deleted. Email us to remove your sign-in details too.");
+      };
+      return auth.signOut({ scope: "local" }).then(finish, finish);
     });
     else if (kind === "signup") p = auth.signUp({ email: email, password: password, options: fullname ? { emailRedirectTo: redirect, data: { full_name: fullname } } : { emailRedirectTo: redirect } }).then(function (r) {
       if (r.error) throw r.error;
