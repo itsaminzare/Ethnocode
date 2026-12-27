@@ -42,6 +42,7 @@
   --gutter:max(20px,env(safe-area-inset-left,0px));
   --max:1320px;
   --ease:cubic-bezier(.22,.7,.18,1);
+  --menu:cubic-bezier(.7,0,.2,1);
 }
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.5s;animation-timing-function:cubic-bezier(.22,.7,.18,1)}
@@ -78,8 +79,15 @@ img,video{max-width:100%;display:block}
 @media (max-width:560px){.bar-cta{font-size:15px}.bar-cta .long{display:none}.bar-cta .short{display:inline}.menu-btn .label{display:none}.bar .wordmark{font-size:19px}}
 
 /* Menu overlay */
-.menu{position:fixed;inset:0;z-index:60;background:var(--ink);color:var(--paper);display:flex;flex-direction:column;padding-top:calc(72px + env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden;opacity:0;transition:opacity .5s var(--ease),visibility 0s linear .5s}
-.menu.open{visibility:visible;opacity:1;transition:opacity .5s var(--ease),visibility 0s}
+.menu{position:fixed;inset:0;z-index:60;background:var(--ink);color:var(--paper);display:flex;flex-direction:column;padding-top:calc(72px + env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;visibility:hidden;clip-path:inset(0 0 100% 0);transition:clip-path .5s var(--menu),visibility 0s linear .5s}
+.menu.open{visibility:visible;clip-path:inset(0);transition:clip-path .7s var(--menu),visibility 0s}
+/* Each link rises from behind its own edge, one after another, as the panel comes down */
+.menu li{overflow:hidden;padding-bottom:.35em;margin-bottom:-.35em}
+.menu li:focus-within{overflow:visible}
+.menu ol a{transform:translateY(125%);transition:transform .35s var(--menu),color .2s}
+.menu.open ol a{transform:none;transition:transform .75s cubic-bezier(.16,1,.3,1) calc(.22s + var(--i,0)*.055s),color .2s}
+.menu .menu-foot{opacity:0;transition:opacity .2s}
+.menu.open .menu-foot{opacity:1;transition:opacity .5s .5s}
 .menu > .wrap{width:100%}
 .menu nav{flex:1;display:flex;align-items:center}
 .menu ol{list-style:none;margin:0;padding:0;display:grid;gap:clamp(4px,1.2vh,14px)}
@@ -199,7 +207,7 @@ footer{background:var(--ink);color:#dccdf0;padding-block:56px max(40px,env(safe-
 .foot-legal{margin-top:48px;padding-top:20px;border-top:1px solid #523477;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;color:#bba5d8}
 @media (max-width:760px){.foot{grid-template-columns:minmax(0,1fr)}}
 
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.menu,.bar,.menu-btn .lines i{transition:none!important}html.vt-fallback body{animation:none}::view-transition-old(root),::view-transition-new(root){animation:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.menu,.menu ol a,.menu .menu-foot,.bar,.menu-btn .lines i{transition:none!important}html.vt-fallback body{animation:none}::view-transition-old(root),::view-transition-new(root){animation:none}}
 </style>
 <script>if(!('onpageswap' in window))document.documentElement.classList.add('vt-fallback')</script>
 </head>
@@ -216,12 +224,12 @@ footer{background:var(--ink);color:#dccdf0;padding-block:56px max(40px,env(safe-
 <div class="menu" id="menu" aria-label="Site menu">
   <nav class="wrap" aria-label="Main">
     <ol>
-      <li><a href="app.html">Workspace</a></li>
-      <li><a href="#how" data-close>How it works</a></li>
-      <li><a href="#verify" data-close>Quote verification</a></li>
-      <li><a href="#codebook" data-close>The codebook</a></li>
-      <li><a href="#about" data-close>About</a></li>
-      <li><a href="#contact" data-close>Contact</a></li>
+      <li style="--i:0"><a href="app.html">Workspace</a></li>
+      <li style="--i:1"><a href="#how" data-close>How it works</a></li>
+      <li style="--i:2"><a href="#verify" data-close>Quote verification</a></li>
+      <li style="--i:3"><a href="#codebook" data-close>The codebook</a></li>
+      <li style="--i:4"><a href="#about" data-close>About</a></li>
+      <li style="--i:5"><a href="#contact" data-close>Contact</a></li>
     </ol>
   </nav>
   <div class="wrap menu-foot">

@@ -134,10 +134,18 @@
     toggle.setAttribute('aria-expanded',String(o));
     toggle.querySelector('.label').textContent=o?'Close':'Menu';
     toggle.setAttribute('aria-label',o?'Close menu':'Open menu');
-    document.body.style.overflow=o?'hidden':'';
     menu.inert=!o;
   }
   menu.inert=true;
+  // The page stays still behind the menu, but its scrollbar stays too: hiding it would shift everything sideways
+  function hold(e){
+    if(!menu.classList.contains('open'))return;
+    if(e.type==='keydown'){if(/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End)$/.test(e.key)||(e.key===' '&&!e.target.closest('a,button')))e.preventDefault();return}
+    if(!menu.contains(e.target)||menu.scrollHeight<=menu.clientHeight)e.preventDefault();
+  }
+  document.addEventListener('wheel',hold,{passive:false});
+  document.addEventListener('touchmove',hold,{passive:false});
+  document.addEventListener('keydown',hold);
   toggle.addEventListener('click',function(){setMenu(!menu.classList.contains('open'))});
   menu.querySelectorAll('[data-close]').forEach(function(a){a.addEventListener('click',function(){setMenu(false)})});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&menu.classList.contains('open')){setMenu(false);toggle.focus()}});
